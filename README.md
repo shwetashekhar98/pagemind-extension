@@ -1,37 +1,57 @@
 # PageMind AI — Chrome Extension
 
-A browser AI copilot that reads **LinkedIn profiles** and **GitHub repos** and uses the **Anthropic Claude API** to generate summaries, outreach drafts, and architecture breakdowns — all from within a 360px popup.
+An AI copilot for international students on **F1 OPT/CPT** navigating the US job search.
+Open it on any LinkedIn profile → get a connection note, cold email, and resume fit score — all in one click.
+
+---
+
+## Install (Developer Mode)
+
+> No Chrome Web Store listing yet — load it directly from GitHub.
+
+1. **Download** → [Code → Download ZIP](https://github.com/shwetashekhar98/pagemind-extension/archive/refs/heads/main.zip) → unzip it
+2. Open Chrome → go to `chrome://extensions`
+3. Enable **Developer mode** (toggle, top-right)
+4. Click **Load unpacked** → select the unzipped `pagemind-extension` folder
+5. Pin the PageMind icon to your toolbar (puzzle piece → pin)
+
+---
+
+## First-Time Setup
+
+Click the extension icon → **⚙️ Settings** and fill in:
+
+| Field | Where to get it |
+|-------|----------------|
+| **Anthropic API Key** | [console.anthropic.com](https://console.anthropic.com) → API Keys |
+| **Hunter.io Key** *(optional)* | [hunter.io](https://hunter.io) — free tier: 25 lookups/month |
+| **Your Resume** | Upload a PDF or paste plain text |
+| Visa / Work Auth | e.g. `F1 OPT`, `CPT`, `H1B` |
+| Grad / OPT Start Date | e.g. `May 2026` |
+| Target Role | e.g. `Software Engineer`, `ML Engineer` |
+
+Hit **Save Settings**. You're ready.
 
 ---
 
 ## What It Does
 
-| Page | Feature | Output |
-|------|---------|--------|
-| LinkedIn Profile (`/in/...`) | Summarize Profile | 2–3 sentence professional summary with an outreach hook |
-| LinkedIn Profile (`/in/...`) | Generate Outreach | Connection request note (≤280 chars) + follow-up message |
-| GitHub Repo (`/owner/repo`) | Explain Repo | Plain-English explanation: what it does, use case, and audience |
-| GitHub Repo (`/owner/repo`) | Architecture Breakdown | Color-coded layer table: language, framework, data layer, deployment, key patterns |
+Open the extension on any **LinkedIn profile** (`linkedin.com/in/...`):
 
----
+### 📨 Reach Out
+Generates in one Claude call:
+- **Connection Note** — ≤280 chars, value-first, visa-safe
+- **Follow-Up Message** — to send after they accept
+- **Visa Response** — ready answer if they ask about sponsorship
+- **Cold Email** — subject line + full body, opens directly in your mail app
+- **Email auto-discovered** via LinkedIn Contact Info overlay or Hunter.io API
 
-## Setup
-
-### 1. Get an Anthropic API Key
-Visit [console.anthropic.com](https://console.anthropic.com), create an account, and copy your key (starts with `sk-ant-`).
-
-### 2. Load the Extension in Chrome
-1. Open Chrome and go to `chrome://extensions`
-2. Enable **Developer mode** (top-right toggle)
-3. Click **Load unpacked**
-4. Select the `pagemind-extension/` folder
-
-### 3. Add Your API Key
-1. Click the PageMind icon in your Chrome toolbar
-2. Click the ⚙️ gear icon (or the yellow warning banner)
-3. Paste your API key and click **Save Key**
-
-You're ready. Navigate to any LinkedIn profile or GitHub repo and click the extension icon.
+### 🎯 Resume Fit
+- Match score (1–10) against the target company's tech stack
+- Matching vs. missing keywords (specific tools, not vague phrases)
+- Section-level resume rewrite advice
+- Your unique edge as an international candidate
+- Outreach hook tailored to this specific company
 
 ---
 
@@ -39,73 +59,59 @@ You're ready. Navigate to any LinkedIn profile or GitHub repo and click the exte
 
 ```
 pagemind-extension/
-├── manifest.json     — Chrome Manifest V3 config: permissions, content scripts, service worker
-├── popup.html        — Extension popup UI: dark-themed 360px layout with all panels
-├── popup.js          — Popup logic: scraping, tab switching, Claude calls, result rendering
-├── content.js        — Content script: scrapes LinkedIn and GitHub DOM and returns structured data
-├── background.js     — Service worker: holds API key, builds prompts, calls Claude API
-├── icons/
-│   ├── icon16.png    — 16×16 toolbar icon
-│   ├── icon48.png    — 48×48 extension management icon
-│   └── icon128.png   — 128×128 Chrome Web Store icon
-└── README.md         — This file
+├── manifest.json       — Chrome Manifest V3: permissions, content scripts, service worker
+├── popup.html          — Extension UI: dark-themed 360px popup
+├── popup.js            — Popup logic: scraping, PDF extraction, Claude calls, rendering
+├── content.js          — Content script: LinkedIn DOM scraper + Contact Info email extraction
+├── background.js       — Service worker: Claude API, Hunter.io, prompt builder
+├── __tests__/
+│   └── unit.test.js    — 35 Jest unit tests (CMap parser, PDF extraction, mailto encoding)
+├── package.json        — Jest test runner
+└── icons/              — 16px / 48px / 128px extension icons
 ```
 
 ---
 
-## Data Flow
+## Running Tests
+
+```bash
+npm install
+npm test
+```
+
+35 tests covering: PDF CMap parsing, text extraction, `mailto:` URL encoding, manifest integrity, file structure.
+
+---
+
+## How It Works
 
 ```
 1. SCRAPE
-   popup.js  →  chrome.tabs.sendMessage({ action: "scrape" })
-              →  content.js reads LinkedIn/GitHub DOM
-              →  returns { type, url, data }
+   popup.js opens LinkedIn profile in background tab
+   → waits 4s for lazy-load → scrapes DOM via chrome.scripting.executeScript
+   → navigates to /overlay/contact-info/ → extracts email
+   → fallback: Hunter.io email-finder API
 
 2. CALL CLAUDE
-   popup.js  →  chrome.runtime.sendMessage({ action: "callClaude", task, payload })
-              →  background.js reads apiKey from chrome.storage.local
-              →  builds prompt for the requested task
-              →  POST https://api.anthropic.com/v1/messages
-              →  returns { success, result }
+   popup.js → chrome.runtime.sendMessage({ action: "callClaude", task, payload })
+   → background.js builds prompt with profile + student context
+   → POST https://api.anthropic.com/v1/messages (claude-opus-4-6)
+   → returns { success, result }
 
 3. RENDER
-   popup.js  →  plain text card  (summary, outreach, explain)
-              →  colored arch layers  (architecture breakdown)
+   Reach Out → connection note + follow-up + visa response + cold email card
+   Resume Fit → score card with matching/missing keywords + resume tips
 ```
 
 ---
 
-## Customizing Prompts
+## PDF Resume Upload
 
-All prompts live in `background.js` inside the `buildPrompt()` function. Each `case` maps to a task:
+Supports:
+- **Plain text PDFs** (simple resume exports)
+- **Google Docs PDFs** — FlateDecode (zlib) compressed streams + CID fonts with ToUnicode CMap decoding
 
-| Task key | What it generates |
-|----------|-------------------|
-| `li_summary` | LinkedIn profile summary |
-| `li_outreach` | Connection note + follow-up |
-| `gh_explain` | Plain-English repo explanation |
-| `gh_arch` | Architecture JSON breakdown |
-
-Edit the template string for the relevant case to change tone, length, or output format.
-
----
-
-## Switching to a Cheaper Model
-
-Open `background.js` and change line 3:
-
-```js
-// Before
-const MODEL = "claude-opus-4-6";
-
-// After (faster, cheaper)
-const MODEL = "claude-haiku-4-5-20251001";
-```
-
-Available models (as of 2025):
-- `claude-opus-4-6` — most capable, higher cost
-- `claude-sonnet-4-6` — balanced speed and quality
-- `claude-haiku-4-5-20251001` — fastest, lowest cost
+If extraction fails, paste your resume text directly into the Settings textarea.
 
 ---
 
@@ -113,30 +119,28 @@ Available models (as of 2025):
 
 | Problem | Fix |
 |---------|-----|
-| "No API key configured" banner | Click ⚙️, paste your `sk-ant-...` key, save |
-| Empty name / headline on LinkedIn | LinkedIn lazy-loads content. Scroll down the profile page fully, then click the extension |
-| Popup shows "Not a supported page" | You must be on `linkedin.com/in/[username]` or `github.com/[owner]/[repo]` |
-| "Claude API Error: 401" | Your API key is invalid or expired — get a new one from console.anthropic.com |
-| "Claude API Error: 429" | Rate limit hit — wait a moment and try again |
-| Architecture JSON parse error | Rare edge case where Claude added extra text. Retry — the prompt instructs Claude to return only JSON |
-| Content script not working | After installing/updating the extension, refresh the LinkedIn or GitHub tab before using |
-| Extension icon missing from toolbar | Click the puzzle piece icon in Chrome's toolbar and pin PageMind |
+| Empty profile data | Scroll to bottom of LinkedIn profile before clicking, then try again |
+| "No API key" banner | Click ⚙️ → paste `sk-ant-...` key → Save Settings |
+| Email not found | Add a Hunter.io key in Settings for API-based lookup |
+| PDF shows garbled text | Try pasting resume as plain text instead |
+| Cold email has `+` instead of spaces | Reload extension (fixed in latest version) |
+| Content script not working | Refresh the LinkedIn tab after installing/updating the extension |
 
 ---
 
 ## Privacy
 
-- Your **Anthropic API key** is stored only in `chrome.storage.local` — it never leaves your browser except to call `api.anthropic.com` directly from the background service worker.
-- No data is sent to any third-party server other than Anthropic.
-- Scraped page data is passed in-memory between the content script, popup, and background — nothing is persisted or logged.
+- Your **API key** is stored only in `chrome.storage.local` — sent only to `api.anthropic.com`
+- **Hunter.io key** is stored locally — sent only to `api.hunter.io`
+- No data is logged, persisted, or sent anywhere except the two API endpoints above
+- Resume text stays in your browser's local storage only
 
 ---
 
-## LinkedIn Scraping Limitations
+## Built For
 
-LinkedIn uses heavy JavaScript rendering and lazy-loads most profile sections. If fields come back empty:
-- Scroll to the bottom of the profile before opening the extension
-- Make sure you're on a `/in/username` URL (not search results or feed)
-- Some fields (skills, activity) require the user to have populated them
+~200,000 international CS students in the US on F1 OPT/CPT who are great engineers but need help navigating US networking while on a visa clock — without leading with "do you sponsor?"
 
-The extension degrades gracefully — Claude will summarize whatever data it receives.
+---
+
+*Part of a #30DayBuildInPublic challenge — Day 20*
