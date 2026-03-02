@@ -1,0 +1,15 @@
+{
+  "name": "pagemind-extension",
+  "version": "1.0.0",
+  "description": "A browser AI copilot that reads **LinkedIn profiles** and **GitHub repos** and uses the **Anthropic Claude API** to generate summaries, outreach drafts, and architecture breakdowns — all from within a 360px popup.",
+  "main": "background.js",
+  "scripts": {
+    "test": "jest --verbose"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PageMind AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 360px;
+      background: #0b0c0f;
+      color: #e2e4ea;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px;
+      border-bottom: 1px solid #141618;
+    }
+    .logo { display: flex; align-items: center; gap: 8px; }
+    .logo-sq {
+      width: 25px; height: 25px; background: #e8f04a; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 13px; color: #0b0c0f;
+    }
+    .logo-name { font-weight: 700; font-size: 14px; color: #e2e4ea; }
+    .logo-pill {
+      font-size: 9.5px; font-weight: 600; color: #5ba8d4;
+      background: #0c1a28; border: 1px solid #1d5f8a44;
+      border-radius: 20px; padding: 2px 7px;
+    }
+    .gear-btn {
+      background: none; border: none; cursor: pointer; color: #4a4e5a;
+      font-size: 16px; padding: 4px; border-radius: 5px;
+      transition: color .15s, background .15s;
+    }
+    .gear-btn:hover { color: #e2e4ea; background: #17191f; }
+
+    /* ── Banners ── */
+    .banner {
+      display: none; margin: 9px 12px 0;
+      padding: 8px 11px; border-radius: 8px; cursor: pointer;
+      gap: 8px; align-items: flex-start; transition: opacity .15s;
+    }
+    .banner.show { display: flex; }
+    .banner-key    { background: #1e1800; border: 1px solid #e8f04a25; }
+    .banner-resume { background: #0c1824; border: 1px solid #1d6fa425; }
+    .b-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+    .b-text { font-size: 11.5px; }
+    .banner-key    .b-text { color: #c8a820; }
+    .banner-resume .b-text { color: #4d96c4; }
+    .b-text strong { display: block; font-size: 12px; font-weight: 700; margin-bottom: 1px; }
+
+    /* ── URL row ── */
+    .url-row { display: flex; gap: 6px; margin: 10px 12px 0; }
+    .url-inp {
+      flex: 1; min-width: 0;
+      background: #111318; border: 1px solid #1e2028;
+      border-radius: 7px; color: #e2e4ea;
+      font-size: 12px; padding: 8px 10px; outline: none;
+      transition: border-color .15s;
+    }
+    .url-inp:focus { border-color: #e8f04a33; }
+    .url-inp::placeholder { color: #2d3040; }
+    .go-btn {
+      background: #e8f04a; color: #0b0c0f;
+      border: none; border-radius: 7px;
+      font-size: 12px; font-weight: 700;
+      padding: 8px 14px; cursor: pointer; white-space: nowrap;
+      transition: background .15s;
+    }
+    .go-btn:hover { background: #d6de38; }
+    .go-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .url-hint { font-size: 11px; color: #2d3040; margin: 4px 12px 0; }
+
+    /* ── Profile card — auto-shown after load ── */
+    #profile-card {
+      display: none;
+      margin: 10px 12px 0;
+    }
+    #profile-card.show { display: block; }
+
+    .person-row {
+      display: flex; align-items: center; gap: 10px;
+      background: #0d1520; border: 1px solid #1d5f8a44;
+      border-radius: 9px; padding: 10px 12px;
+    }
+    .person-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #1d5f8a22; border: 1px solid #1d5f8a55;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .person-info { flex: 1; min-width: 0; }
+    .person-name { font-weight: 700; font-size: 13px; color: #e2e4ea; }
+    .person-role {
+      font-size: 11.5px; color: #4d96c4; margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* sponsor badge */
+    .sponsor-row {
+      margin-top: 7px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex; align-items: flex-start; gap: 9px;
+    }
+    .sponsor-high   { background: #071a10; border: 1px solid #22543d44; }
+    .sponsor-medium { background: #1a1200; border: 1px solid #92610044; }
+    .sponsor-low    { background: #180808; border: 1px solid #7f1d1d44; }
+    .sponsor-unknown{ background: #111318; border: 1px solid #1e2028; }
+    .sponsor-dot { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .sponsor-body { flex: 1; }
+    .sponsor-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+      margin-bottom: 3px;
+    }
+    .sponsor-high   .sponsor-label { color: #4ade80; }
+    .sponsor-medium .sponsor-label { color: #fbbf24; }
+    .sponsor-low    .sponsor-label { color: #f87171; }
+    .sponsor-unknown .sponsor-label { color: #6b7280; }
+    .sponsor-desc { font-size: 11.5px; color: #8b909e; line-height: 1.55; }
+
+    /* who-is-this summary */
+    .who-summary {
+      margin-top: 7px;
+      background: #111318; border: 1px solid #1e2028;
+      border-radius: 8px; padding: 10px 12px;
+      font-size: 12px; color: #9ca0ae; line-height: 1.65;
+    }
+    .who-loading {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; color: #4a4e5a;
+    }
+    .mini-spin {
+      width: 14px; height: 14px; border: 2px solid #1e2028;
+      border-top-color: #e8f04a; border-radius: 50%;
+      animation: spin .6s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Action buttons ── */
+    .action-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 7px; margin: 10px 12px 0;
+    }
+    .act-btn {
+      padding: 11px 10px; border-radius: 9px;
+      border: 1px solid #1e2028; background: #111318;
+      color: #e2e4ea; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: center; line-height: 1.35;
+      transition: all .15s;
+    }
+    .act-btn:hover:not(:disabled) { background: #171a22; border-color: #272b38; }
+    .act-btn:active:not(:disabled) { transform: scale(.97); }
+    .act-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .act-btn .e { display: block; font-size: 20px; margin-bottom: 5px; }
+    .act-btn.primary {
+      border-color: #e8f04a33;
+      background: linear-gradient(135deg, #131508 0%, #111318 100%);
+    }
+    .act-btn.primary:hover:not(:disabled) { border-color: #e8f04a55; background: #161a08; }
+
+    /* ── Result panel ── */
+    .result-panel { margin: 10px 12px 14px; }
+
+    .r-card { background: #111318; border: 1px solid #1e2028; border-radius: 10px; overflow: hidden; }
+    .r-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-bottom: 1px solid #141618;
+    }
+    .r-label { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; color: #4a4e5a; }
+    .r-copy {
+      background: none; border: 1px solid #1e2028; border-radius: 5px;
+      color: #4a4e5a; font-size: 11px; padding: 2px 9px;
+      cursor: pointer; transition: all .15s;
+    }
+    .r-copy:hover { background: #17191f; color: #e2e4ea; }
+    .r-copy.done { color: #4ade80; border-color: #4ade8033; }
+
+    .r-body {
+      padding: 12px; max-height: 240px; overflow-y: auto;
+      font-size: 12.5px; line-height: 1.7; color: #9ca0ae;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .r-body::-webkit-scrollbar { width: 3px; }
+    .r-body::-webkit-scrollbar-thumb { background: #272b38; border-radius: 4px; }
+
+    /* outreach sub-sections */
+    .r-section-header {
+      font-size: 10px; font-weight: 700; letter-spacing: .6px;
+      color: #4a4e5a; margin-bottom: 8px;
+      padding-bottom: 6px; border-bottom: 1px solid #141618;
+    }
+    .r-section { margin-bottom: 12px; }
+    .r-section:last-child { margin-bottom: 0; }
+    .r-slabel {
+      font-size: 10px; font-weight: 700; letter-spacing: .5px;
+      color: #4a4e5a; margin-bottom: 5px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .char-count { font-weight: 700; }
+    .char-ok  { color: #4ade80; }
+    .char-bad { color: #f87171; }
+    .r-bubble {
+      background: #0d1016; border: 1px solid #1e2028;
+      border-radius: 7px; padding: 9px 11px;
+      font-size: 12.5px; color: #b8bcc8; line-height: 1.65;
+    }
+
+    /* match score */
+    .match-top {
+      display: flex; align-items: baseline; gap: 6px; margin-bottom: 12px;
+    }
+    .match-num { font-size: 34px; font-weight: 900; color: #e8f04a; line-height: 1; }
+    .match-den { font-size: 14px; color: #4a4e5a; }
+
+    /* keyword chips */
+    .kw-section { margin-bottom: 11px; }
+    .kw-label {
+      font-size: 10px; font-weight: 700; letter-spacing: .5px;
+      margin-bottom: 6px;
+    }
+    .kw-label.green  { color: #4ade80; }
+    .kw-label.red    { color: #f87171; }
+    .kw-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      font-size: 11px; font-weight: 600; padding: 3px 9px;
+      border-radius: 20px; white-space: nowrap;
+    }
+    .chip.match {
+      background: #071a10; color: #4ade80;
+      border: 1px solid #4ade8033;
+    }
+    .chip.miss {
+      background: #180a0a; color: #f87171;
+      border: 1px solid #f8717133;
+    }
+
+    /* resume update items */
+    .update-section { margin-bottom: 11px; }
+    .update-label {
+      font-size: 10px; font-weight: 700; letter-spacing: .5px;
+      color: #4a4e5a; margin-bottom: 6px;
+    }
+    .update-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      margin-bottom: 6px; padding: 7px 9px;
+      background: #0d1016; border: 1px solid #1e2028; border-radius: 7px;
+    }
+    .update-item:last-child { margin-bottom: 0; }
+    .update-badge {
+      font-size: 10px; font-weight: 700; letter-spacing: .3px;
+      padding: 2px 7px; border-radius: 4px; flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .badge-skills  { background: #1a1a2e; color: #818cf8; border: 1px solid #818cf833; }
+    .badge-exp     { background: #1a2510; color: #86efac; border: 1px solid #86efac33; }
+    .badge-summary { background: #201508; color: #fdba74; border: 1px solid #fdba7433; }
+    .badge-other   { background: #111318; color: #94a3b8; border: 1px solid #94a3b833; }
+    .update-text { font-size: 12px; color: #8b909e; line-height: 1.55; }
+
+    /* email row */
+    .email-row {
+      display: none; align-items: center; gap: 8px;
+      margin-top: 6px; padding: 7px 10px;
+      background: #0b1520; border: 1px solid #1d6fa433;
+      border-radius: 7px;
+    }
+    .email-row.show { display: flex; }
+    .email-icon { font-size: 13px; flex-shrink: 0; }
+    .email-addr { font-size: 12px; color: #5ba8d4; flex: 1; min-width: 0; word-break: break-all; }
+    .email-copy-btn {
+      background: none; border: 1px solid #1d6fa433; border-radius: 5px;
+      color: #4a7ea0; font-size: 11px; padding: 2px 8px; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0; transition: all .15s;
+    }
+    .email-copy-btn:hover { background: #1d3a50; color: #5ba8d4; }
+    .email-copy-btn.done { color: #4ade80; border-color: #4ade8033; }
+
+    /* no-email tip */
+    .email-tip {
+      display: none; margin-top: 6px; padding: 6px 10px;
+      background: #0d1016; border: 1px solid #1e2028;
+      border-radius: 7px; font-size: 11px; color: #4a4e5a;
+    }
+    .email-tip.show { display: block; }
+    .email-tip a { color: #3d72c4; text-decoration: none; }
+    .email-tip a:hover { text-decoration: underline; }
+
+    /* cold email result */
+    .email-subject-row {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 10px; padding: 8px 10px;
+      background: #0d1016; border: 1px solid #1e2028; border-radius: 7px;
+    }
+    .email-subject-label {
+      font-size: 10px; font-weight: 700; letter-spacing: .4px;
+      color: #4a4e5a; flex-shrink: 0;
+    }
+    .email-subject-text { font-size: 12.5px; color: #e2e4ea; flex: 1; }
+    .open-mail-btn {
+      display: flex; align-items: center; gap: 6px;
+      width: 100%; padding: 10px 14px;
+      background: linear-gradient(135deg, #1a2a1a 0%, #0f1a10 100%);
+      border: 1px solid #4ade8033; border-radius: 8px;
+      color: #4ade80; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; justify-content: center; margin-top: 10px;
+      transition: all .15s; text-decoration: none;
+    }
+    .open-mail-btn:hover { background: linear-gradient(135deg, #1f341f 0%, #132013 100%); border-color: #4ade8055; }
+    .no-email-input-row {
+      display: flex; gap: 6px; margin-top: 10px;
+    }
+    .email-inp-field {
+      flex: 1; background: #0d1016; border: 1px solid #1e2028;
+      border-radius: 6px; color: #e2e4ea; font-size: 12px;
+      padding: 7px 10px; outline: none; min-width: 0;
+      transition: border-color .15s;
+    }
+    .email-inp-field:focus { border-color: #4ade8033; }
+    .email-inp-field::placeholder { color: #2d3040; }
+    .use-email-btn {
+      background: #4ade8022; border: 1px solid #4ade8033;
+      border-radius: 6px; color: #4ade80; font-size: 11.5px;
+      font-weight: 700; padding: 7px 12px; cursor: pointer;
+      white-space: nowrap; transition: all .15s;
+    }
+    .use-email-btn:hover { background: #4ade8033; }
+
+    /* edge / hook */
+    .match-section { margin-bottom: 10px; }
+    .match-slabel {
+      font-size: 10px; font-weight: 700; letter-spacing: .5px;
+      margin-bottom: 4px;
+    }
+    .match-slabel.blue  { color: #5ba8d4; }
+    .match-slabel.yellow{ color: #e8f04a; }
+    .match-sbody { font-size: 12px; color: #8b909e; line-height: 1.65; }
+
+    /* loading / error */
+    .r-loading {
+      padding: 24px 20px; text-align: center;
+      background: #111318; border: 1px solid #1e2028; border-radius: 10px;
+    }
+    .r-spinner {
+      width: 26px; height: 26px; border: 3px solid #1e2028;
+      border-top-color: #e8f04a; border-radius: 50%;
+      animation: spin .7s linear infinite; margin: 0 auto 10px;
+    }
+    .r-ltxt { font-size: 12px; color: #4a4e5a; }
+    .r-error {
+      padding: 11px 13px;
+      background: #130808; border: 1px solid #7f1d1d44; border-radius: 10px;
+    }
+    .r-etitle { color: #f87171; font-weight: 700; font-size: 12.5px; margin-bottom: 3px; }
+    .r-emsg   { font-size: 12px; color: #7a3535; line-height: 1.55; }
+
+    /* ── Settings ── */
+    #settings-view { display: none; padding: 13px 12px 16px; }
+    #settings-view.show { display: block; }
+
+    .s-title { font-weight: 700; font-size: 14px; margin-bottom: 13px; }
+    .s-lbl {
+      display: block; font-size: 10.5px; font-weight: 700;
+      letter-spacing: .5px; color: #4a4e5a; margin-bottom: 5px;
+    }
+    .s-field { margin-bottom: 11px; }
+    .s-inp, .s-sel {
+      width: 100%; background: #111318; border: 1px solid #1e2028;
+      border-radius: 7px; color: #e2e4ea; font-size: 13px;
+      padding: 8px 11px; outline: none; font-family: inherit;
+      transition: border-color .15s;
+    }
+    .s-inp:focus { border-color: #e8f04a33; }
+    .s-inp::placeholder { color: #252830; }
+    .s-sel { cursor: pointer; appearance: none; }
+    .s-sel:focus { border-color: #e8f04a33; }
+    .s-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .s-ta {
+      width: 100%; background: #111318; border: 1px solid #1e2028;
+      border-radius: 7px; color: #e2e4ea; font-size: 12px;
+      padding: 8px 11px; outline: none; resize: vertical;
+      min-height: 85px; max-height: 150px;
+      line-height: 1.55; font-family: inherit;
+      transition: border-color .15s;
+    }
+    .s-ta:focus { border-color: #5ba8d433; }
+    .s-ta::placeholder { color: #252830; }
+    .s-hint { font-size: 11px; color: #252830; margin-top: 4px; }
+    .s-hr { border: none; border-top: 1px solid #141618; margin: 12px 0; }
+
+    .upload-lbl {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #111318; border: 1px dashed #272b38;
+      border-radius: 7px; color: #6b7280;
+      font-size: 12px; padding: 7px 13px; cursor: pointer;
+      margin-bottom: 5px; transition: all .15s;
+    }
+    .upload-lbl:hover { border-color: #e8f04a33; color: #e2e4ea; }
+    .upload-stat { font-size: 11px; min-height: 15px; margin-bottom: 5px; }
+
+    .s-save {
+      width: 100%; padding: 10px; background: #e8f04a; color: #0b0c0f;
+      border: none; border-radius: 8px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: background .15s;
+    }
+    .s-save:hover { background: #d6de38; }
+    .s-stat { margin-top: 8px; font-size: 12px; text-align: center; min-height: 18px; }
+    .s-stat.ok  { color: #4ade80; }
+    .s-stat.err { color: #f87171; }
+    .s-link {
+      display: block; margin-top: 8px; text-align: center;
+      font-size: 11.5px; color: #3d72c4; text-decoration: none;
+    }
+    .s-link:hover { text-decoration: underline; }
+    .s-back {
+      background: none; border: none; color: #4a4e5a; font-size: 12px;
+      cursor: pointer; padding: 0; margin-top: 11px;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: color .15s;
+    }
+    .s-back:hover { color: #e2e4ea; }
+    #main-view.hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- ══ MAIN ══ -->
+<div id="main-view">
+
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-sq">M</div>
+      <span class="logo-name">PageMind</span>
+      <span class="logo-pill">Intl Students</span>
+    </div>
+    <button class="gear-btn" id="open-settings-btn">⚙️</button>
+  </div>
+
+  <!-- banners -->
+  <div class="banner banner-key" id="api-banner">
+    <span class="b-icon">⚠️</span>
+    <div class="b-text"><strong>No API key</strong>Tap to add your Anthropic key in Settings</div>
+  </div>
+  <div class="banner banner-resume" id="resume-banner">
+    <span class="b-icon">📄</span>
+    <div class="b-text"><strong>No resume saved</strong>Add your resume for personalised outreach &amp; fit scores</div>
+  </div>
+
+  <!-- URL input -->
+  <div class="url-row">
+    <input type="url" id="url-input" class="url-inp"
+      placeholder="Paste a LinkedIn profile URL…" spellcheck="false" />
+  </div>
+  <div class="url-hint">Or open a LinkedIn profile tab — it auto-detects instantly</div>
+
+  <!-- Profile card — shown after load -->
+  <div id="profile-card">
+    <!-- person row -->
+    <div class="person-row">
+      <div class="person-avatar">👤</div>
+      <div class="person-info">
+        <div class="person-name" id="p-name">—</div>
+        <div class="person-role" id="p-role">—</div>
+      </div>
+    </div>
+    <!-- sponsor badge — auto shown -->
+    <div id="sponsor-row"></div>
+    <!-- email row — shown if email found -->
+    <div class="email-row" id="email-row">
+      <span class="email-icon">📧</span>
+      <span class="email-addr" id="email-addr"></span>
+      <button class="email-copy-btn" id="email-copy-btn">Copy</button>
+    </div>
+    <div class="email-tip" id="email-tip">
+      No public email found. Try
+      <a href="https://hunter.io" target="_blank">hunter.io</a> or
+      <a href="https://www.apollo.io" target="_blank">apollo.io</a> to find it.
+    </div>
+    <!-- who-is-this summary — auto shown -->
+    <div class="who-summary" id="who-box">
+      <div class="who-loading"><div class="mini-spin"></div>Reading profile…</div>
+    </div>
+  </div>
+
+  <!-- 2 action buttons -->
+  <div class="action-row" id="action-row" style="display:none">
+    <button class="act-btn primary" id="btn-reach">
+      <span class="e">📨</span>Reach Out
+    </button>
+    <button class="act-btn" id="btn-match">
+      <span class="e">🎯</span>Resume Fit
+    </button>
+  </div>
+
+  <!-- result -->
+  <div class="result-panel" id="result-panel" style="display:none"></div>
+
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div id="settings-view">
+  <div class="s-title">⚙️ Settings</div>
+
+  <div class="s-field">
+    <label class="s-lbl" for="api-key-input">ANTHROPIC API KEY</label>
+    <input type="password" id="api-key-input" class="s-inp"
+      placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
+    <a class="s-link" href="https://console.anthropic.com" target="_blank" rel="noopener">
+      Get key → console.anthropic.com
+    </a>
+  </div>
+
+  <div class="s-field">
+    <label class="s-lbl" for="hunter-key-input">HUNTER.IO KEY <span style="color:#2d3040;font-weight:400">(optional — email lookup)</span></label>
+    <input type="password" id="hunter-key-input" class="s-inp"
+      placeholder="Your Hunter.io API key…" autocomplete="off" spellcheck="false" />
+    <a class="s-link" href="https://hunter.io/users/sign_up" target="_blank" rel="noopener">
+      Free: 25 lookups/month → hunter.io
+    </a>
+  </div>
+
+  <hr class="s-hr" />
+
+  <div class="s-field">
+    <label class="s-lbl">YOUR STATUS</label>
+    <div class="s-2col">
+      <div>
+        <label class="s-lbl" style="margin-top:0">VISA / WORK AUTH</label>
+        <select id="visa-select" class="s-sel">
+          <option value="">Select…</option>
+          <option value="F1-OPT (STEM)">F1-OPT (STEM)</option>
+          <option value="F1-OPT (Non-STEM)">F1-OPT (Non-STEM)</option>
+          <option value="F1-CPT">F1-CPT</option>
+          <option value="H1B">H1B</option>
+          <option value="Green Card / EAD">Green Card / EAD</option>
+          <option value="US Citizen">US Citizen</option>
+        </select>
+      </div>
+      <div>
+        <label class="s-lbl" style="margin-top:0">OPT START / GRAD</label>
+        <input type="text" id="grad-input" class="s-inp" placeholder="e.g. May 2025" />
+      </div>
+    </div>
+  </div>
+
+  <div class="s-field">
+    <label class="s-lbl" for="role-input">TARGET ROLE</label>
+    <input type="text" id="role-input" class="s-inp"
+      placeholder="e.g. Software Engineer, Data Analyst…" />
+  </div>
+
+  <hr class="s-hr" />
+
+  <div class="s-field">
+    <label class="s-lbl">YOUR RESUME</label>
+    <label class="upload-lbl" for="resume-file">📎 Upload PDF or TXT</label>
+    <input type="file" id="resume-file" accept=".pdf,.txt" style="display:none" />
+    <div class="upload-stat" id="upload-stat"></div>
+    <div class="s-hint" style="margin-bottom:6px">— or paste below —</div>
+    <textarea id="resume-input" class="s-ta"
+      placeholder="Paste your resume: skills, experience, education…"></textarea>
+    <div class="s-hint">Stored locally. Sent to Anthropic only when you click a button.</div>
+  </div>
+
+  <button class="s-save" id="save-btn">Save Settings</button>
+  <div class="s-stat" id="s-stat"></div>
+  <button class="s-back" id="back-btn">← Back</button>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
